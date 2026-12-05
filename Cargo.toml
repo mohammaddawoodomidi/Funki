@@ -1,0 +1,84 @@
+[package]
+name = "funki"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"   # File::try_lock (single-instance guard) needs 1.89
+description = "Funki - a fast, beautiful, Rust-native flashcard app with a separate notes area"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/YOUR_USER/funki"
+build = "build.rs"
+
+[dependencies]
+# GUI. PINNED to the 0.32 line on purpose: the code uses `App::update`, `SidePanel`, `TextEdit::frame(bool)`
+# and `Context::screen_rect`, which egui 0.34+ removed or changed (the 0.37 build fails with 12 errors).
+# Do NOT bump eframe / rfd until the UI code has been ported (Dependabot is configured to skip them).
+eframe = { version = "0.32", features = ["persistence"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+directories = "6"
+thiserror = "2"
+# --- batch 2: Anki / CSV import & export ---
+# SQLite is C code compiled by `bundled` (the only non-Rust piece; needed to read/write .apkg).
+rusqlite = { version = "0.32", features = ["bundled", "collation"] }
+# default-features = false avoids the C-based bzip2/zstd/xz backends; deflate is pure Rust.
+zip = { version = "2", default-features = false, features = ["deflate"] }
+# pure-Rust zstd *decoder* for Anki's newer collection.anki21b packages
+ruzstd = "0.8"
+csv = "1"
+# Persian / Arabic / Hebrew: bidirectional ordering (letter shaping is in src/rtl.rs).
+unicode-bidi = "0.3"
+# Sound playback for Anki [sound:..] clips; Symphonia decoders are pure Rust. Pinned: the 0.21 API differs.
+rodio = { version = "0.20", default-features = false, features = ["symphonia-all"] }
+sha1_smol = "1"
+# --- batch 3: UI shell ---
+# Native file dialogs. Linux uses the XDG desktop portal (no GTK build dependency; GNOME/KDE
+# ship a portal backend). Drag-and-drop import works even where no portal is available.
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+# Same font parser egui uses; we validate system fonts with it because egui panics on a bad one.
+ab_glyph = "0.2"
+log = "0.4"
+env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_UI_Shell", "Win32_Globalization"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# --- Linux .deb packaging (used by `cargo deb` in CI) ---
+[package.metadata.deb]
+name = "funki"
+maintainer = "Funki Developers <you@example.com>"
+copyright = "2026, Funki contributors"
+license-file = ["LICENSE-MIT", "0"]
+section = "education"
+priority = "optional"
+# eframe loads these libraries at run time (dlopen), so `$auto` cannot see them; list them explicitly.
+depends = "$auto, libxkbcommon0, libwayland-client0, libgl1, libegl1, libx11-6, libasound2t64 | libasound2"
+recommends = "xdg-desktop-portal, fonts-noto-cjk, fonts-noto-core, fonts-dejavu-core"
+extended-description = "Funki is a Rust-native flashcard app with Anki deck import/export, a separate notes area, and a simple pass/repeat study flow."
+assets = [
+    ["target/release/funki", "usr/bin/", "755"],
+    ["packaging/linux/funki.desktop", "usr/share/applications/funki.desktop", "644"],
+    ["packaging/linux/funki-mime.xml", "usr/share/mime/packages/funki.xml", "644"],
+    ["README.md", "usr/share/doc/funki/README.md", "644"],
+    ["assets/icons/hicolor/16x16/apps/funki.png", "usr/share/icons/hicolor/16x16/apps/funki.png", "644"],
+    ["assets/icons/hicolor/24x24/apps/funki.png", "usr/share/icons/hicolor/24x24/apps/funki.png", "644"],
+    ["assets/icons/hicolor/32x32/apps/funki.png", "usr/share/icons/hicolor/32x32/apps/funki.png", "644"],
+    ["assets/icons/hicolor/48x48/apps/funki.png", "usr/share/icons/hicolor/48x48/apps/funki.png", "644"],
+    ["assets/icons/hicolor/64x64/apps/funki.png", "usr/share/icons/hicolor/64x64/apps/funki.png", "644"],
+    ["assets/icons/hicolor/96x96/apps/funki.png", "usr/share/icons/hicolor/96x96/apps/funki.png", "644"],
+    ["assets/icons/hicolor/128x128/apps/funki.png", "usr/share/icons/hicolor/128x128/apps/funki.png", "644"],
+    ["assets/icons/hicolor/256x256/apps/funki.png", "usr/share/icons/hicolor/256x256/apps/funki.png", "644"],
+    ["assets/icons/hicolor/512x512/apps/funki.png", "usr/share/icons/hicolor/512x512/apps/funki.png", "644"],
+]

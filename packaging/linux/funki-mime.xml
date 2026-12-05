@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-anki-package">
+    <comment>Anki flashcard package</comment>
+    <glob pattern="*.apkg"/>
+    <glob pattern="*.colpkg"/>
+  </mime-type>
+</mime-info>
