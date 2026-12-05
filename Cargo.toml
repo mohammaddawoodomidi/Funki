@@ -37,7 +37,7 @@ sha1_smol = "1"
 # --- batch 3: UI shell ---
 # Native file dialogs. Linux uses the XDG desktop portal (no GTK build dependency; GNOME/KDE
 # ship a portal backend). Drag-and-drop import works even where no portal is available.
-rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal", "async-std"] }
 # Same font parser egui uses; we validate system fonts with it because egui panics on a bad one.
 ab_glyph = "0.2"
 log = "0.4"
