@@ -22,7 +22,7 @@ jobs:
         # Both Ubuntu LTS releases we target, plus Windows.
         os: [ubuntu-24.04, ubuntu-26.04, windows-2025]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install Linux build dependencies
         if: startsWith(matrix.os, 'ubuntu')
