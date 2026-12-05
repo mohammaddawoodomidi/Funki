@@ -13,7 +13,7 @@ build = "build.rs"
 # GUI. PINNED to the 0.32 line on purpose: the code uses `App::update`, `SidePanel`, `TextEdit::frame(bool)`
 # and `Context::screen_rect`, which egui 0.34+ removed or changed (the 0.37 build fails with 12 errors).
 # Do NOT bump eframe / rfd until the UI code has been ported (Dependabot is configured to skip them).
-eframe = { version = "0.32", features = ["persistence"] }
+eframe = { version = "0.38", features = ["persistence"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
