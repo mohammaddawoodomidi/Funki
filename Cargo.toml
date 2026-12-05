@@ -32,7 +32,7 @@ csv = "1"
 # Persian / Arabic / Hebrew: bidirectional ordering (letter shaping is in src/rtl.rs).
 unicode-bidi = "0.3"
 # Sound playback for Anki [sound:..] clips; Symphonia decoders are pure Rust. Pinned: the 0.21 API differs.
-rodio = { version = "0.20", default-features = false, features = ["symphonia-all"] }
+rodio = { version = "0.23", default-features = false, features = ["symphonia-all"] }
 sha1_smol = "1"
 # --- batch 3: UI shell ---
 # Native file dialogs. Linux uses the XDG desktop portal (no GTK build dependency; GNOME/KDE
