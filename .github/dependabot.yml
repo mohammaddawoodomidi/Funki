@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    # Pre-1.0 crates (eframe, egui, rfd, rusqlite, ruzstd ...) treat a minor bump as breaking, and this
+    # codebase targets specific versions. Only patch releases are proposed automatically.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
