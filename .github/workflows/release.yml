@@ -1,0 +1,211 @@
+name: Release
+
+# Push a tag such as v0.1.0 (it must match `version` in Cargo.toml) to build the Windows installer,
+# the Ubuntu .deb and an AppImage, and attach them to a GitHub Release.
+# "Run workflow" (workflow_dispatch) builds everything and keeps the files as workflow artifacts only.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Check version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: ver
+        shell: bash
+        run: |
+          version="$(grep -m1 '^version' Cargo.toml | sed -E 's/version *= *"(.*)"/\1/')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME#v}" != "$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+
+  windows:
+    name: Windows installer + portable zip
+    needs: check
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ needs.check.outputs.version }}" packaging\windows\funki.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          $v = "${{ needs.check.outputs.version }}"
+          Compress-Archive -Path target\release\funki.exe, README.md, LICENSE-MIT -DestinationPath "dist\Funki-$v-windows-x64-portable.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-windows
+          path: dist/*
+          if-no-files-found: error
+
+  linux-deb:
+    name: Ubuntu .deb + tar.gz
+    needs: check
+    # Built on the OLDEST supported Ubuntu so the binary also runs on newer ones (glibc is forward-compatible only).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config \
+            libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libgl-dev libegl-dev libasound2-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Build .deb
+        run: |
+          cargo install cargo-deb --locked
+          cargo deb --no-build
+          mkdir -p dist
+          cp target/debian/*.deb dist/
+
+      - name: Portable tar.gz
+        run: |
+          v="${{ needs.check.outputs.version }}"
+          d="funki-$v-linux-x86_64"
+          mkdir -p "$d"
+          cp target/release/funki README.md LICENSE-MIT packaging/linux/funki.desktop "$d/"
+          cp -r assets/icons/hicolor "$d/icons"
+          tar czf "dist/$d.tar.gz" "$d"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-linux-deb
+          path: dist/*
+          if-no-files-found: error
+
+  verify-deb:
+    name: Install the .deb on Ubuntu 26.04
+    needs: linux-deb
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist-linux-deb
+          path: dist
+
+      - name: Install
+        run: sudo apt-get update && sudo apt-get install -y ./dist/*.deb desktop-file-utils
+
+      - name: Package contents and linkage
+        run: |
+          dpkg -L funki
+          desktop-file-validate /usr/share/applications/funki.desktop
+          test -f /usr/share/icons/hicolor/256x256/apps/funki.png
+          ldd /usr/bin/funki | tee /dev/stderr | { ! grep -q "not found"; }
+
+      - name: Start-up smoke test (best effort, headless)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          # The app keeps running until closed, so a timeout (exit 124) means "it started and stayed up".
+          set +e
+          timeout 10 xvfb-run -a funki
+          code=$?
+          [ "$code" -eq 124 ]
+
+  linux-appimage:
+    name: AppImage
+    needs: check
+    runs-on: ubuntu-24.04
+    continue-on-error: true   # best effort: the .deb is the primary Linux package
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config \
+            libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libgl-dev libegl-dev libasound2-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Build AppImage
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          curl -fsSL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          chmod +x linuxdeploy
+          ./linuxdeploy --appimage-extract-and-run \
+            --appdir AppDir \
+            --executable target/release/funki \
+            --desktop-file packaging/linux/funki.desktop \
+            --icon-file assets/icons/hicolor/256x256/apps/funki.png \
+            --output appimage
+          mkdir -p dist
+          mv Funki*.AppImage "dist/Funki-${VERSION}-x86_64.AppImage"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-linux-appimage
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, windows, linux-deb, verify-deb, linux-appimage]
+    # `linux-appimage` is best effort; publish even if it was skipped or failed.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true
