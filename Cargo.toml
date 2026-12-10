@@ -23,7 +23,7 @@ directories = "6"
 thiserror = "2"
 # --- batch 2: Anki / CSV import & export ---
 # SQLite is C code compiled by `bundled` (the only non-Rust piece; needed to read/write .apkg).
-rusqlite = { version = "0.32", features = ["bundled", "collation"] }
+rusqlite = { version = "0.43", features = ["bundled", "collation"] }
 # default-features = false avoids the C-based bzip2/zstd/xz backends; deflate is pure Rust.
 zip = { version = "2", default-features = false, features = ["deflate"] }
 # pure-Rust zstd *decoder* for Anki's newer collection.anki21b packages
