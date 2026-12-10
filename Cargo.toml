@@ -27,7 +27,7 @@ rusqlite = { version = "0.32", features = ["bundled", "collation"] }
 # default-features = false avoids the C-based bzip2/zstd/xz backends; deflate is pure Rust.
 zip = { version = "2", default-features = false, features = ["deflate"] }
 # pure-Rust zstd *decoder* for Anki's newer collection.anki21b packages
-ruzstd = "0.8"
+ruzstd = "0.9"
 csv = "1"
 # Persian / Arabic / Hebrew: bidirectional ordering (letter shaping is in src/rtl.rs).
 unicode-bidi = "0.3"
