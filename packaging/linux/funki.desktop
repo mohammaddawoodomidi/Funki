@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Funki
+GenericName=Flashcards
+Comment=Flashcards and notes with a simple pass/repeat study flow
+Exec=funki %F
+Icon=funki
+Terminal=false
+Categories=Education;Languages;Utility;
+Keywords=flashcards;anki;study;notes;memorize;
+MimeType=application/x-anki-package;
+StartupNotify=true
+# Must equal the app id set in src/main.rs (APP_ID) so GNOME/KDE/Wayland show the right icon.
+StartupWMClass=funki
