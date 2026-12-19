@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libxkbcommon-dev libwayland-dev libfontconfig1-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --locked --release
+      - name: Build .deb
+        run: |
+          cargo install cargo-deb --locked
+          cargo deb --no-build --no-strip -o dist/
+      - name: Build tar.gz
+        run: |
+          set -e
+          v=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          d="funki-${v}-linux-x86_64"
+          mkdir -p "dist/${d}/icons"
+          cp target/release/funki "dist/${d}/"
+          cp packaging/linux/funki.desktop "dist/${d}/"
+          cp assets/icons/256.png "dist/${d}/icons/funki.png"
+          cp README.md LICENSE "dist/${d}/"
+          tar -C dist -czf "dist/${d}.tar.gz" "${d}"
+          rm -rf "dist/${d}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/*
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal; rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build (embeds the icon into funki.exe)
+        run: cargo build --locked --release
+      - name: Start-up smoke test
+        # Starts the real funki.exe once and checks that it draws a window and exits cleanly.
+        # A failure does not stop the release, but it is reported as an error, and funki.log is
+        # printed and uploaded so the cause is visible.
+        id: smoke
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:FUNKI_DATA = "$PWD\smoke-data"
+          $env:FUNKI_DEMO = "1"
+          $env:FUNKI_DEV_SCREEN = "decks"
+          $env:FUNKI_DEV_SHOT = "$PWD\smoke.png"
+          $p = Start-Process -FilePath target\release\funki.exe -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Write-Host "funki.exe did not finish in 120 s" }
+          Write-Host "exit code: $($p.ExitCode)"
+          Get-Content "$env:FUNKI_DATA\funki.log" -ErrorAction SilentlyContinue
+          if (-not (Test-Path $env:FUNKI_DEV_SHOT)) {
+            Write-Host "::error title=Windows start-up::funki.exe never drew its window (exit code $($p.ExitCode)). See funki.log in the windows-smoke-log artifact."
+            exit 1
+          }
+      - name: Keep the start-up log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-smoke-log
+          path: |
+            smoke-data/funki.log
+            smoke.png
+          if-no-files-found: ignore
+      - name: Installer
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(.*)"' | Select-Object -First 1).Matches.Groups[1].Value
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc "/DAppVersion=$v" packaging\windows\funki.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          New-Item -ItemType Directory -Force dist\portable | Out-Null
+          Copy-Item target\release\funki.exe dist\portable\
+          Copy-Item README.md, LICENSE dist\portable\
+          @"
+          If Funki does not open or stops:
+          1. Look for the file funki.log in this folder (next to funki.exe). If this folder cannot be written to,
+             it is in %APPDATA%\funki\Funki\data instead.
+          2. Send that file. It records the Windows version, the graphics adapters, every start-up step and
+             what happened to each way of drawing the window.
+          "@ | Set-Content -Encoding UTF8 dist\portable\IF-FUNKI-DOES-NOT-OPEN.txt
+          Compress-Archive -Path dist\portable\* -DestinationPath "dist\Funki-$v-windows-portable.zip"
+          Remove-Item -Recurse dist\portable
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/*
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true
