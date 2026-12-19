@@ -31,7 +31,7 @@ ttf-parser = "0.25"
 env_logger = { version = "0.11", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_Shell"] }
 
 [build-dependencies]
 # Pure Rust; only invoked when the *target* is Windows (see build.rs).
