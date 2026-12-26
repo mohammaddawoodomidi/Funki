@@ -1,0 +1,20 @@
+Funki
+Copyright (c) 2026 MDO
+
+Funki is released under the MIT licence (see LICENSE). The licence requires that this
+copyright notice and the licence text stay with every copy of the software and with every
+substantial part of it. Removing them, or presenting the code as your own work, is a breach of
+the licence.
+
+Authorship
+  MDO     Author, maintainer and holder of the copyright claim.
+  Claude  An AI assistant made by Anthropic that helped write and review parts of the code under
+          MDO's direction. Listing Claude records how the code was made. It does not make Claude
+          a holder of any right; MDO directed, selected and accepted the work.
+
+"Funki" and the Funki logo are names and marks of the project. The MIT licence gives no right
+to use them to suggest that a changed copy comes from, or is endorsed by, the project. Please
+rename a changed copy.
+
+Third-party material (fonts, icons, Rust libraries) keeps its own licences; see
+THIRD-PARTY-LICENSES.txt.

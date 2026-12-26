@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use Funki, please cite it like this."
+title: "Funki"
+abstract: "Flashcards and notes for Windows and Linux. Opens and shares Anki decks."
+type: software
+version: 1.0.0
+license: MIT
+authors:
+  - alias: "MDO"
+  - name: "Claude (AI assistant by Anthropic)"
+repository-code: "https://github.com/mohammaddawoodomidi/Funki"
