@@ -15,7 +15,7 @@ jobs:
     # Catches broken workflow or Dependabot files before they cause errors on GitHub.
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Repository layout
         run: python3 tools/check_repo.py
       - name: Validate workflows and Dependabot settings
@@ -35,7 +35,7 @@ jobs:
       # The Windows icon resource needs no compiler step in CI tests.
       FUNKI_SKIP_WINDOWS_RESOURCE: "1"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Install Linux build libraries
         if: runner.os == 'Linux'
         run: |
