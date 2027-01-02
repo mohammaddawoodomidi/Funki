@@ -1,0 +1,7 @@
+# Windows (MSVC) settings:
+#  - crt-static links the C runtime into funki.exe, so it starts on PCs that do not have the
+#    "Visual C++ Redistributable" installed (a clean Windows 10 often does not).
+#  - /STACK gives the main thread 8 MB, like Linux. Windows defaults to 1 MB, and a deep user
+#    interface can overflow that, which ends the program silently.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/STACK:8388608"]
