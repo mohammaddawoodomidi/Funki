@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 MDO. Part of Funki; see LICENSE and NOTICE.
+pub mod backup;
+pub mod daily;
+pub mod dedupe;
+pub mod extract;
+pub mod garden;
+pub mod html;
+pub mod reveal;
+pub mod ioe;
+pub mod interchange;
+pub mod library;
+pub mod media;
+pub mod milestones;
+pub mod model;
+pub mod quiz;
+pub mod retention;
+pub mod sched;
+pub mod session;
+pub mod order;
+pub mod sfx;
+pub mod stats;
+pub mod testplan;
+pub mod tree;
+pub mod store;

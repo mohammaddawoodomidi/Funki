@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 MDO. Part of Funki; see LICENSE and NOTICE.
+# Removes what the installer made. Personal data lives in each user's own folder and is never
+# touched here; Funki's Settings > Backup and restore > Erase all data removes it.
+set -e
+case "$1" in
+  remove|purge)
+    rm -f /usr/share/funki/install.id
+    rmdir /usr/share/funki 2>/dev/null || true
+    ;;
+esac
+exit 0

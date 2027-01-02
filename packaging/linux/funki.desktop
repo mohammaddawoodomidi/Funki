@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Funki
+GenericName=Flashcards
+Comment=Flashcards and notes. Opens and shares .apkg decks (Anki format).
+Comment[de]=Karteikarten und Notizen. Öffnet und teilt .apkg-Decks (Anki-Format).
+Comment[es]=Tarjetas y notas. Abre y comparte mazos .apkg (formato Anki).
+Comment[tr]=Kartlar ve notlar. .apkg destelerini (Anki biçimi) açar ve paylaşır.
+Exec=funki
+Icon=funki
+Terminal=false
+Categories=Education;Languages;Office;
+Keywords=flashcards;apkg;study;notes;memorize;
+StartupNotify=true
+StartupWMClass=funki

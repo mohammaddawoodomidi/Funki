@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 MDO. Part of Funki; see LICENSE and NOTICE.
+# Gives each fresh installation its own code. Funki compares it with the one it saw last, and asks
+# what to do with old data when they differ. An upgrade keeps the file, so upgrades never ask.
+set -e
+case "$1" in
+  configure)
+    if [ ! -s /usr/share/funki/install.id ]; then
+      mkdir -p /usr/share/funki
+      printf '%s-%s-%s\n' "$(date +%Y%m%d%H%M%S)" "$$" "$(od -An -N4 -tu4 /dev/urandom | tr -d ' ')" > /usr/share/funki/install.id
+      chmod 644 /usr/share/funki/install.id
+    fi
+    ;;
+esac
+exit 0
