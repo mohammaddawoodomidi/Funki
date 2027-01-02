@@ -1,0 +1,27 @@
+# Dependabot needs these files on the DEFAULT branch of the repository:
+#   - Cargo.toml and Cargo.lock in the root        (cargo updates)
+#   - .github/workflows/*.yml in the root          (github-actions updates)
+# `python tools/check_repo.py` checks this before you push, and the CI "config" job checks it again.
+version: 2
+updates:
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    groups:
+      # egui, eframe and friends must move together.
+      egui:
+        patterns: ["egui*", "eframe", "epaint*", "emath", "ecolor"]
+      # Everything else that is a patch or minor release arrives as ONE pull request (one CI run).
+      # Major releases stay separate, because they may need code changes.
+      rust-routine:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]
